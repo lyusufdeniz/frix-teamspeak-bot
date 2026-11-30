@@ -700,7 +700,8 @@ public sealed class AfkMoverPlugin : FrixPlugin
 				}
 			}
 		}
-		foreach (var gone in movedFrom.Keys.Where(k => !Ctx.Full.Book.Clients.TryGetValue(k, out var cl) || cl.Channel != afk).ToArray())
+		// sadece sunucudan çıkanları unut: taşıdığımız kişinin kanalı listede biraz sonra güncellenir
+		foreach (var gone in movedFrom.Keys.Where(k => !Ctx.Full.Book.Clients.ContainsKey(k)).ToArray())
 			movedFrom.Remove(gone);
 	}
 }
