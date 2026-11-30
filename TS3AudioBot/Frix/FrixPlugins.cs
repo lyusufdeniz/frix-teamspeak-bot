@@ -600,53 +600,107 @@ public sealed class AfkMoverPlugin : FrixPlugin
 	];
 
 	private readonly Dictionary<ClientId, ChannelId> movedFrom = new();
+	private readonly HashSet<string> loggedErrors = new();
 	private DateTime nextCheck = DateTime.MinValue;
-	private bool warned;
+	private bool warned, running;
 
 	protected override void OnDisable() => movedFrom.Clear();
+	protected override void OnConfigChanged() { loggedErrors.Clear(); nextCheck = DateTime.MinValue; }
+
+	private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
+
+	/// <summary>Aynı hatayı her 30 saniyede bir tekrar yazmamak için bir kez loglar.</summary>
+	private void LogOnce(string what, TSLib.Messages.CommandError error)
+	{
+		var text = error.ErrorFormat();
+		if (!loggedErrors.Add(what + text)) return;
+		var hint = error.Id switch
+		{
+			TsErrorCode.permissions_client_insufficient => what == "move"
+				? " → Botun sunucu grubuna yeterli 'i_client_move_power' yetkisi ver (taşınacak kullanıcıların 'i_client_needed_move_power' değerinden yüksek olmalı)."
+				: " → Botun sunucu grubuna 'b_client_info_view' yetkisi ver.",
+			TsErrorCode.client_is_flooding or TsErrorCode.ban_flooding
+				=> " → Sunucunun flood koruması botu engelliyor; botun grubuna 'b_client_ignore_antiflood' yetkisi ver.",
+			_ => "",
+		};
+		Log.Warn("AFK taşıyıcı: {0} başarısız: {1}{2}", what == "move" ? "kullanıcı taşıma" : "kullanıcı bilgisi alma", text, hint);
+	}
+
+	/// <summary>Kullanıcının boşta kalma süresi; alınamazsa null.</summary>
+	private async Task<TimeSpan?> IdleTime(ClientId id)
+	{
+		var info = await Ctx.Full.ClientInfo(id);
+		if (info.Ok) return info.Value.ClientIdleTime;
+		// clientinfo izni yoksa TeamSpeak istemcisinin kullandığı bağlantı bilgisini dene
+		var conn = await Ctx.Full.GetClientConnectionInfo(id);
+		if (conn.Ok) return conn.Value.IdleTime;
+		LogOnce("info", info.Error);
+		return null;
+	}
 
 	public override async Task OnTick(DateTime now)
 	{
-		if (now < nextCheck) return;
+		if (now < nextCheck || running) return;
 		nextCheck = now.AddSeconds(30);
 		var afk = Ctx.FindChannel(S("channel"));
 		if (afk is null)
 		{
-			if (!warned) { warned = true; NLog.LogManager.GetCurrentClassLogger().Warn("AFK taşıyıcı: '{0}' kanalı bulunamadı.", S("channel")); }
+			if (!warned) { warned = true; Log.Warn("AFK taşıyıcı: '{0}' kanalı bulunamadı.", S("channel")); }
 			return;
 		}
 		warned = false;
+		running = true;
+		try { await Check(afk.Value); }
+		finally { running = false; }
+	}
+
+	private async Task Check(ChannelId afk)
+	{
 		var excluded = PluginContext.ParseIds(S("excludeGroups"));
 		var idleLimit = TimeSpan.FromMinutes(Math.Max(0, I("idleMinutes")));
+		var away = B("away");
+		var outputMuted = B("outputMuted");
+		var moveBack = B("moveBack");
 
-		foreach (var c in Ctx.RealClients().Take(200))
+		foreach (var c in Ctx.RealClients())
 		{
 			if (c.ServerGroups.Any(g => excluded.Contains(g.Value))) continue;
-			var info = await Ctx.Full.ClientInfo(c.Id);
-			if (!info.Ok) continue;
-			var ci = info.Value;
-			var isAfk = (idleLimit > TimeSpan.Zero && ci.ClientIdleTime >= idleLimit)
-				|| (B("away") && ci.IsAway)
-				|| (B("outputMuted") && ci.OutputMuted);
+			var inAfk = c.Channel == afk;
+			// AFK kanalındaki, bizim taşımadığımız kullanıcılara dokunma
+			if (inAfk && (!moveBack || !movedFrom.ContainsKey(c.Id))) continue;
 
-			if (isAfk && c.Channel != afk.Value)
+			// "uzakta" ve hoparlör durumu botun kullanıcı listesinde zaten var; sunucuya sormaya gerek yok
+			var isAfk = (away && c.AwayMessage is not null) || (outputMuted && c.OutputMuted);
+			if (!isAfk && idleLimit > TimeSpan.Zero)
+			{
+				var idle = await IdleTime(c.Id);
+				if (idle is null) continue;
+				isAfk = idle.Value >= idleLimit;
+			}
+
+			if (isAfk && !inAfk)
 			{
 				var from = c.Channel;
-				var res = await Ctx.Full.ClientMove(c.Id, afk.Value);
-				if (res.Ok)
+				var res = await Ctx.Full.ClientMove(c.Id, afk);
+				if (!res.Ok) { LogOnce("move", res.Error); continue; }
+				movedFrom[c.Id] = from;
+				var msg = S("message");
+				if (msg.Length > 0)
 				{
-					movedFrom[c.Id] = from;
-					var msg = S("message");
-					if (msg.Length > 0) await Ctx.RunOnBot(() => Ctx.Client.SendMessage(Fill(msg, ("user", c.Name)), c.Id));
+					try { await Ctx.RunOnBot(() => Ctx.Client.SendMessage(Fill(msg, ("user", c.Name)), c.Id)); }
+					catch (Exception ex) { Log.Debug(ex, "AFK mesajı gönderilemedi"); }
 				}
 			}
-			else if (!isAfk && c.Channel == afk.Value && B("moveBack") && movedFrom.Remove(c.Id, out var back))
+			else if (!isAfk && inAfk && movedFrom.Remove(c.Id, out var back))
 			{
 				if (Ctx.Full.Book.Channels.ContainsKey(back))
-					await Ctx.Full.ClientMove(c.Id, back);
+				{
+					var res = await Ctx.Full.ClientMove(c.Id, back);
+					if (!res.Ok) LogOnce("move", res.Error);
+				}
 			}
 		}
-		foreach (var gone in movedFrom.Keys.Where(k => !Ctx.Full.Book.Clients.ContainsKey(k)).ToArray())
+		foreach (var gone in movedFrom.Keys.Where(k => !Ctx.Full.Book.Clients.TryGetValue(k, out var cl) || cl.Channel != afk).ToArray())
 			movedFrom.Remove(gone);
 	}
 }
