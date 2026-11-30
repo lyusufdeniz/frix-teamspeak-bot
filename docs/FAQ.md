@@ -70,6 +70,7 @@ Eklentiler her bot için ayrı ayrı açılır: Panel → Eklentiler → bot se�
 - *AFK kanalı* alanındaki ad sunucudaki kanal adıyla birebir aynı olmalı (ya da ID yaz). Bulunamazsa Loglar sayfasında "kanal bulunamadı" uyarısı çıkar.
 - Botun taşıma gücü, taşınacak kişininkinden yüksek olmalı. Sunucu yöneticilerini taşıyamaz; onları *Hariç tutulan gruplar* alanına yazmak da iyi olur.
 - Kontrol 30 saniyede bir yapılır, yani taşıma birkaç saniye gecikebilir.
+- Taşıma ya da boşta kalma süresini okuma başarısız olursa Loglar sayfasında nedeni ve gereken yetki yazar (`i_client_move_power`, `b_client_info_view`, flood için `b_client_ignore_antiflood`).
 
 **İsim filtresi yanlış kişileri yakalıyor**
 Kelime takma adın herhangi bir yerinde geçerse eşleşir (büyük/küçük harf fark etmez). Çok kısa kelimelerden kaçın, istisna grupları *Hariç tutulan gruplar* alanına ekle. Önce *dürt* ile dene, emin olunca *at*'a geç.

@@ -49,7 +49,8 @@ are kept.
 **A command says "this feature is off".** Turn on the plugin and the feature for this bot (Panel → Plugins).
 
 **The AFK mover moves nobody.** The AFK channel must exist (pick it from the list) and the bot's move power must be higher
-than the users'. Server admins can't be moved — add their group to *Excluded groups*. Checks run every 30 seconds.
+than the users'. Server admins can't be moved — add their group to *Excluded groups*. Checks run every 30 seconds. When a move fails, the Logs page
+shows an "AFK taşıyıcı: ... başarısız" warning with the reason (missing permission, anti-flood).
 
 **The nickname filter catches the wrong people.** Words match anywhere in the nickname, case-insensitive. Avoid very short
 words, add exempt groups and start with *poke* before switching to *kick*.

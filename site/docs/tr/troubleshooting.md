@@ -53,6 +53,7 @@ yedekten geri yükleyebilirsin. Botlar kalır.
 - Botun taşıma gücü kullanıcılarınkinden yüksek olmalı.
 - Sunucu yöneticileri taşınamaz; gruplarını *Hariç tutulan gruplar*'a ekle.
 - Kontroller 30 saniyede bir yapılır.
+- Taşıma başarısız olursa Loglar sayfasında "AFK taşıyıcı: ... başarısız" uyarısı nedeniyle birlikte çıkar (eksik yetki, flood koruması).
 
 **İsim filtresi yanlış kişileri yakalıyor.**
 - Kelimeler takma adın herhangi bir yerinde, büyük/küçük harf ayırmadan eşleşir.
