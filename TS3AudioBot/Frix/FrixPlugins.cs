@@ -626,14 +626,14 @@ public sealed class AfkMoverPlugin : FrixPlugin
 		Log.Warn("AFK taşıyıcı: {0} başarısız: {1}{2}", what == "move" ? "kullanıcı taşıma" : "kullanıcı bilgisi alma", text, hint);
 	}
 
-	/// <summary>Kullanıcının boşta kalma süresi; alınamazsa null.</summary>
-	private async Task<TimeSpan?> IdleTime(ClientId id)
+	/// <summary>Kullanıcının "uzakta" durumu ve boşta kalma süresi; alınamazsa null.</summary>
+	private async Task<(bool Away, TimeSpan Idle)?> Status(ClientId id)
 	{
 		var info = await Ctx.Full.ClientInfo(id);
-		if (info.Ok) return info.Value.ClientIdleTime;
-		// clientinfo izni yoksa TeamSpeak istemcisinin kullandığı bağlantı bilgisini dene
+		if (info.Ok) return (info.Value.IsAway, info.Value.ClientIdleTime);
+		// clientinfo izni yoksa TeamSpeak istemcisinin kullandığı bağlantı bilgisini dene (uzakta bilgisi listeden)
 		var conn = await Ctx.Full.GetClientConnectionInfo(id);
-		if (conn.Ok) return conn.Value.IdleTime;
+		if (conn.Ok) return (Ctx.Full.Book.Clients.TryGetValue(id, out var c) && c.AwayMessage is not null, conn.Value.IdleTime);
 		LogOnce("info", info.Error);
 		return null;
 	}
@@ -669,13 +669,14 @@ public sealed class AfkMoverPlugin : FrixPlugin
 			// AFK kanalındaki, bizim taşımadığımız kullanıcılara dokunma
 			if (inAfk && (!moveBack || !movedFrom.ContainsKey(c.Id))) continue;
 
-			// "uzakta" ve hoparlör durumu botun kullanıcı listesinde zaten var; sunucuya sormaya gerek yok
-			var isAfk = (away && c.AwayMessage is not null) || (outputMuted && c.OutputMuted);
-			if (!isAfk && idleLimit > TimeSpan.Zero)
+			// Hoparlör durumu botun kullanıcı listesinden okunur. Listede "uzakta" bilgisi geri dönünce silinmez (TSLib),
+			// bu yüzden sunucuya yalnızca listede uzakta görünenler ve boşta kalma süresi açıksa sorulur.
+			var isAfk = outputMuted && c.OutputMuted;
+			if (!isAfk && ((away && c.AwayMessage is not null) || idleLimit > TimeSpan.Zero))
 			{
-				var idle = await IdleTime(c.Id);
-				if (idle is null) continue;
-				isAfk = idle.Value >= idleLimit;
+				var st = await Status(c.Id);
+				if (st is null) continue;
+				isAfk = (away && st.Value.Away) || (idleLimit > TimeSpan.Zero && st.Value.Idle >= idleLimit);
 			}
 
 			if (isAfk && !inAfk)
