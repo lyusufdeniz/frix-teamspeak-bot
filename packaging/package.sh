@@ -2,7 +2,7 @@
 # Frix sürüm paketi oluşturur.
 #   ./packaging/package.sh win-x64      -> dist/Frix-win-x64.zip
 #   ./packaging/package.sh linux-x64    -> dist/Frix-linux-x64.zip
-# Gerekenler: .NET 10 SDK, curl, unzip, zip (ya da 7z / PowerShell)
+# Gerekenler: .NET 10 SDK, curl, unzip ya da 7z, zip (ya da Windows tar / PowerShell)
 set -euo pipefail
 
 RID="${1:?Kullanım: package.sh <win-x64|linux-x64|linux-arm64>}"
@@ -12,6 +12,17 @@ ARCH="${RID##*-}"
 NAME="Frix-${RID}"
 OUT="$ROOT/dist/$NAME"
 TMP="$ROOT/dist/_tmp_$RID"
+
+# zip açıcı: unzip yoksa 7z (GitHub Windows imajında unzip yok)
+winpath() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+extract_zip() { # <zip> <hedef klasör>
+	if command -v unzip >/dev/null; then unzip -qo "$1" -d "$2"
+	else 7z x -y -bd -bso0 "$(winpath "$1")" -o"$(winpath "$2")"; fi
+}
+extract_file() { # <zip> <dosya adı> <hedef klasör>: arşivin herhangi bir yerindeki dosyayı klasör yapısız çıkarır
+	if command -v unzip >/dev/null; then unzip -qo -j "$1" "*/$2" -d "$3"
+	else 7z e -y -bd -bso0 -r "$(winpath "$1")" "$2" -o"$(winpath "$3")"; fi
+}
 
 rm -rf "$OUT" "$TMP"
 mkdir -p "$OUT" "$TMP"
@@ -45,18 +56,18 @@ else
 	DENO_ASSET="deno-x86_64-unknown-linux-gnu.zip"
 fi
 curl -fsSL -o "$TMP/ytdlp.zip" "https://github.com/yt-dlp/yt-dlp/releases/latest/download/$YTDLP_ASSET"
-unzip -qo "$TMP/ytdlp.zip" -d "$OUT/ytdlp"
+extract_zip "$TMP/ytdlp.zip" "$OUT/ytdlp"
 # Bazı arşivler tek dosya (yt-dlp_linux) içerir
 [ -f "$OUT/ytdlp/yt-dlp_linux" ] && mv "$OUT/ytdlp/yt-dlp_linux" "$OUT/ytdlp/yt-dlp"
 [ -f "$OUT/ytdlp/yt-dlp_linux_aarch64" ] && mv "$OUT/ytdlp/yt-dlp_linux_aarch64" "$OUT/ytdlp/yt-dlp"
 curl -fsSL -o "$TMP/deno.zip" "https://github.com/denoland/deno/releases/latest/download/$DENO_ASSET"
-unzip -qo "$TMP/deno.zip" -d "$OUT/ytdlp"
+extract_zip "$TMP/deno.zip" "$OUT/ytdlp"
 cp "$ROOT/packaging/yt-dlp.conf" "$OUT/ytdlp/yt-dlp.conf"
 
 if [ "$OS" = "win" ]; then
 	echo "==> ffmpeg (Windows) indiriliyor"
 	curl -fsSL -o "$TMP/ffmpeg.zip" "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-	unzip -qo -j "$TMP/ffmpeg.zip" "*/bin/ffmpeg.exe" -d "$OUT"
+	extract_file "$TMP/ffmpeg.zip" ffmpeg.exe "$OUT"
 else
 	cp "$ROOT/packaging/linux/frix.sh" "$ROOT/packaging/linux/install.sh" "$ROOT/packaging/linux/frix.service" "$OUT/"
 	chmod +x "$OUT/frix.sh" "$OUT/install.sh" "$OUT/TS3AudioBot" "$OUT/ytdlp/yt-dlp" "$OUT/ytdlp/deno" 2>/dev/null || true
