@@ -95,7 +95,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<AssemblyMetadata Include="FrixVersion" Value="2.16.10" />
+		<AssemblyMetadata Include="FrixVersion" Value="2.16.11" />
 	</ItemGroup>
 
 </Project>
