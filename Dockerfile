@@ -39,7 +39,7 @@ RUN apt-get update -qq \
  && useradd -m -d /home/container -s /bin/bash container \
  && mkdir -p /data && chown container:container /data
 COPY --from=build /out /opt/frix
-COPY --from=tools /t/ytdlp/yt-dlp /t/ytdlp/deno /opt/frix/ytdlp/
+COPY --from=tools /t/ytdlp/ /opt/frix/ytdlp/
 COPY packaging/docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh /opt/frix/ytdlp/yt-dlp /opt/frix/ytdlp/deno
 USER container
