@@ -1214,9 +1214,20 @@ public static class PanelApi
 	private static async Task<object> UpdateYtdlp()
 	{
 		var exe = FrixTools.FindYtdlp() ?? throw NotFound("ytdlp_not_found");
+		var dir = Path.GetDirectoryName(exe)!;
+		// The zip builds of yt-dlp (an exe plus an _internal folder) refuse "-U":
+		// "Auto-update is not supported for unpackaged executables". Those are updated by downloading the release again.
+		if (Directory.Exists(Path.Combine(dir, "_internal")))
+			return await UpdateYtdlpFromRelease(exe, dir);
+		var (code, output) = await RunYtdlp(exe, "-U");
+		return new { ok = code == 0, output };
+	}
+
+	private static async Task<(int Code, string Output)> RunYtdlp(string exe, string args)
+	{
 		using var proc = new Process
 		{
-			StartInfo = new ProcessStartInfo(exe, "-U")
+			StartInfo = new ProcessStartInfo(exe, args)
 			{
 				UseShellExecute = false, CreateNoWindow = true,
 				RedirectStandardOutput = true, RedirectStandardError = true,
@@ -1229,7 +1240,102 @@ public static class PanelApi
 		using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
 		try { await proc.WaitForExitAsync(cts.Token); }
 		catch (OperationCanceledException) { try { proc.Kill(true); } catch { } throw new ApiError(504, "timeout"); }
-		return new { ok = proc.ExitCode == 0, output = ((await o) + "\n" + (await e)).Trim() };
+		return (proc.ExitCode, ((await o) + "\n" + (await e)).Trim());
+	}
+
+	private static string YtdlpAsset()
+	{
+		var arm = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+		if (FrixTools.IsWindows) return arm ? "yt-dlp_win_arm64.zip" : "yt-dlp_win.zip";
+		if (OperatingSystem.IsMacOS()) return "yt-dlp_macos.zip";
+		return arm ? "yt-dlp_linux_aarch64.zip" : "yt-dlp_linux.zip";
+	}
+
+	private static async Task<object> UpdateYtdlpFromRelease(string exe, string dir)
+	{
+		var log = new System.Text.StringBuilder();
+		var before = (await RunYtdlp(exe, "--version")).Output;
+		log.AppendLine("Current version: " + before);
+
+		var asset = YtdlpAsset();
+		var url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/" + asset;
+		// extract next to yt-dlp: moving from /tmp to another disk (Docker) fails
+		foreach (var stale in Directory.GetDirectories(dir, ".old-*").Concat(Directory.GetDirectories(dir, ".new-*")))
+			try { Directory.Delete(stale, true); } catch { /* still in use */ }
+		var tmp = Path.Combine(dir, ".new-" + Guid.NewGuid().ToString("N"));
+		var zipPath = tmp + ".zip";
+		var backup = Path.Combine(dir, ".old-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
+		var moved = new List<(string From, string To)>();
+		try
+		{
+			log.AppendLine("Downloading " + url);
+			using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(5) })
+			{
+				http.DefaultRequestHeaders.UserAgent.ParseAdd("Frix-Updater");
+				using var res = await http.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+				if (!res.IsSuccessStatusCode)
+					return new { ok = false, output = log + $"Download failed: HTTP {(int)res.StatusCode}" };
+				await using var fs = File.Create(zipPath);
+				await res.Content.CopyToAsync(fs);
+			}
+			System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, tmp);
+
+			// the archive has "yt-dlp_linux" / "yt-dlp_linux_aarch64" / "yt-dlp.exe" plus _internal
+			var exeName = Path.GetFileName(exe);
+			var newExe = Directory.GetFiles(tmp).FirstOrDefault(f =>
+				Path.GetFileName(f).StartsWith("yt-dlp", StringComparison.OrdinalIgnoreCase)
+				&& (FrixTools.IsWindows ? f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) : !Path.HasExtension(f)));
+			if (newExe is null || !Directory.Exists(Path.Combine(tmp, "_internal")))
+				return new { ok = false, output = log + "The downloaded archive does not contain yt-dlp." };
+			if (Path.GetFileName(newExe) != exeName)
+				File.Move(newExe, Path.Combine(tmp, exeName));
+
+			// move the old files aside (a running exe can be renamed on Windows, not overwritten), then move the new ones in
+			Directory.CreateDirectory(backup);
+			foreach (var name in Directory.GetFileSystemEntries(tmp).Select(Path.GetFileName))
+			{
+				var target = Path.Combine(dir, name!);
+				if (File.Exists(target) || Directory.Exists(target))
+				{
+					var aside = Path.Combine(backup, name!);
+					Directory.Move(target, aside);
+					moved.Add((target, aside));
+				}
+			}
+			foreach (var src in Directory.GetFileSystemEntries(tmp))
+				Directory.Move(src, Path.Combine(dir, Path.GetFileName(src)));
+			if (!FrixTools.IsWindows)
+				File.SetUnixFileMode(exe, File.GetUnixFileMode(exe) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+
+			var (code, after) = await RunYtdlp(exe, "--version");
+			if (code != 0) throw new InvalidOperationException("the new yt-dlp does not start: " + after);
+			log.AppendLine("Updated to: " + after);
+			moved.Clear();
+			try { Directory.Delete(backup, true); } catch { /* files still in use; removed next time */ }
+			Log.Info("yt-dlp güncellendi: {0} -> {1}", before, after);
+			return new { ok = true, output = log.ToString().Trim() };
+		}
+		catch (Exception ex) when (ex is not ApiError)
+		{
+			// put the old version back
+			foreach (var (from, to) in moved)
+			{
+				try
+				{
+					if (File.Exists(from)) File.Delete(from);
+					else if (Directory.Exists(from)) Directory.Delete(from, true);
+					Directory.Move(to, from);
+				}
+				catch (Exception rex) { Log.Warn(rex, "Eski yt-dlp geri konulamadı: {0}", from); }
+			}
+			Log.Warn(ex, "yt-dlp güncellenemedi");
+			return new { ok = false, output = log + "Update failed: " + ex.Message };
+		}
+		finally
+		{
+			try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
+			try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
+		}
 	}
 
 	private static object Restart(int code)
