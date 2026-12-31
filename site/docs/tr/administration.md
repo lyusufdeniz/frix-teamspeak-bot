@@ -73,5 +73,5 @@ Her şey Frix klasöründe durur (Docker: `/data`):
 
 - Şifreler PBKDF2-SHA256 özetleri olarak saklanır. Oturumlar HttpOnly ve SameSite=Strict çerezler ile CSRF kontrolü kullanır.
 - 5 hatalı girişten sonra adres 10 dakika kilitlenir.
-- Başka bir bilgisayardan ilk kurulum, tek kullanımlık kurulum kodunu gerektirir.
+- İlk kurulum, tek kullanımlık kurulum kodunu gerektirir.
 - Panel düz HTTP konuşur. İnternetten erişilecekse HTTPS'li bir ters vekil kullan ([örnek](#installation)).

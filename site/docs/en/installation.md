@@ -63,11 +63,11 @@ Frix and keeps the data.
 
 ## First start
 
-Open the panel in the browser:
+Open the panel in the browser. The setup wizard asks for an 8-character **setup code**, so that only the owner of the
+bot can create the admin account. It is printed in the log and saved in `KURULUM_KODU.txt` in the Frix folder
+(Linux: `/opt/frix`, Docker: `docker logs frix`). The file is deleted after setup.
 
-- **On the same machine** (`localhost`): the setup wizard opens directly.
-- **From another computer**: the wizard asks for an 8-character **setup code**. It is printed in the log and saved in
-  `KURULUM_KODU.txt` in the Frix folder (Linux: `/opt/frix`, Docker: `docker logs frix`). The file is deleted after setup.
+On Windows, open the panel by double-clicking the Frix tray icon: the code is then filled in for you.
 
 The wizard asks for the language and the admin username and password. The language decides the panel, the bot's replies
 and the command names.
@@ -101,6 +101,18 @@ frix.example.com {
   reverse_proxy 127.0.0.1:58913
 }
 ```
+
+The login limit counts wrong passwords per visitor, so the proxy has to pass on the visitor's address. Caddy does this by
+itself; with nginx add these lines to the `location` block:
+
+```
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+If the proxy runs on another machine or in another container, add its address to `trusted_proxies` under `[web]` in
+`ts3audiobot.toml`, e.g. `trusted_proxies = ["172.18.0.1"]`.
 
 ## Updating
 

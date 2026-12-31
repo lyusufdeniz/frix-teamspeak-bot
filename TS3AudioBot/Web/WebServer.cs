@@ -139,7 +139,8 @@ public sealed class WebServer : IDisposable
 			})
 			.Configure(app =>
 			{
-				app.UseCors("TS3AB");
+				// Başka siteler sadece anahtarla korunan komut API'sini çağırabilir; panel API'si kapalıdır
+				app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/api"), api => api.UseCors("TS3AB"));
 
 				// Panel girişi: oturum açmamış kullanıcılar panel ve API'ye erişemez
 				app.Use(async (ctx, next) =>
@@ -182,6 +183,7 @@ public sealed class WebServer : IDisposable
 			}
 		}
 
+		PanelClient.SetTrustedProxies(config.TrustedProxies.Value);
 		PanelAuth.Initialize();
 		PanelApi.Init(coreInjector);
 		Log.Info("Starting Webserver on port {0}", WebPort);

@@ -2,11 +2,9 @@
 
 using Microsoft.AspNetCore.Http;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -34,9 +32,8 @@ public static class PanelAuth
 	public static readonly string[] Roles = ["admin", "dj", "viewer"];
 	public static int RoleRank(string role) => role switch { "admin" => 3, "dj" => 2, "viewer" => 1, _ => 0 };
 
-	private static readonly ConcurrentDictionary<string, Failure> Failures = new();
+	private static readonly LoginLimiter Attempts = new(MaxFailures, LockoutTime);
 	private static string? setupCode;
-	private sealed class Failure { public int Count; public DateTime Since; public DateTime LockedUntil; }
 
 	public static readonly JsonSerializerOptions Json = new()
 	{
@@ -61,7 +58,7 @@ public static class PanelAuth
 				File.WriteAllText(SetupCodeFile, setupCode);
 			}
 			Log.Warn("Panel henüz kurulmadı. Tarayıcıdan paneli açıp yönetici hesabını oluşturun. " +
-				"Uzaktan kurulum için kod: {0} (ayrıca {1} dosyasında)", setupCode, SetupCodeFile);
+				"Kurulum kodu: {0} (ayrıca {1} dosyasında)", setupCode, SetupCodeFile);
 		}
 		else
 		{
@@ -197,7 +194,7 @@ public static class PanelAuth
 		return new
 		{
 			setupRequired = setup,
-			setupNeedsCode = setup && !IsLocal(ctx),
+			setupNeedsCode = setup,
 			user = user is null ? null : new { user.Name, user.Role },
 			lang = FrixText.Language,
 			version = FrixUpdater.CurrentVersion,
@@ -214,13 +211,16 @@ public static class PanelAuth
 		var code = (body.Str("code") ?? "").Trim().ToUpperInvariant();
 		var lang = body.Str("lang");
 
-		if (!IsLocal(ctx) && (setupCode is null || code.Length != setupCode.Length
-			|| !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code), Encoding.UTF8.GetBytes(setupCode))))
+		// Kod yerel bağlantıda da istenir: bot bilgisayarındaki tarayıcıda açılan bir site de "yerel" görünür
+		var key = PanelClient.LimitKey(PanelClient.Address(ctx));
+		if (Attempts.TryBegin(key, DateTime.UtcNow) is { } wait) { await WriteLocked(ctx, wait); return; }
+		if (setupCode is null || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code), Encoding.UTF8.GetBytes(setupCode)))
 		{
 			await Task.Delay(800);
 			await WriteJson(ctx, 403, new { error = "bad_setup_code" });
 			return;
 		}
+		Attempts.Succeeded(key);
 		if (ValidateName(name) is { } nameErr) { await WriteJson(ctx, 400, new { error = nameErr }); return; }
 		if (ValidatePassword(pass) is { } passErr) { await WriteJson(ctx, 400, new { error = passErr }); return; }
 
@@ -242,19 +242,12 @@ public static class PanelAuth
 	public static async Task Login(HttpContext ctx)
 	{
 		var ip = Ip(ctx);
+		var key = PanelClient.LimitKey(PanelClient.Address(ctx));
 		var now = DateTime.UtcNow;
-		var failure = Failures.GetOrAdd(ip, _ => new Failure());
-		DateTime lockedUntil;
-		lock (failure) lockedUntil = failure.LockedUntil;
-		if (lockedUntil > now)
-		{
-			await WriteJson(ctx, 429, new { error = "locked", minutes = Math.Ceiling((lockedUntil - now).TotalMinutes) });
-			return;
-		}
-
 		var body = await ReadJson(ctx);
 		var name = body.Str("user")?.Trim() ?? "";
 		var pass = body.Str("pass") ?? "";
+		if (Attempts.TryBegin(key, now) is { } wait) { await WriteLocked(ctx, wait); return; }
 
 		var row = FrixDb.Query("SELECT name, salt, hash, iterations FROM users WHERE name=$n", ("$n", name)).FirstOrDefault();
 		bool ok;
@@ -270,29 +263,25 @@ public static class PanelAuth
 
 		if (!ok)
 		{
-			lock (failure)
-			{
-				if (now - failure.Since > LockoutTime) { failure.Count = 0; failure.Since = now; }
-				if (++failure.Count >= MaxFailures)
-				{
-					failure.LockedUntil = now + LockoutTime;
-					failure.Count = 0;
-					Log.Warn("Web panel: {0} adresinden çok fazla hatalı giriş, 10 dakika kilitlendi.", ip);
-				}
-			}
-			FrixDb.Audit(name, ip, "login_failed");
+			FrixDb.Audit(name.Length > 64 ? name[..64] : name, ip, "login_failed");
 			await Task.Delay(400);
 			await WriteJson(ctx, 401, new { error = "bad_credentials" });
 			return;
 		}
 
-		Failures.TryRemove(ip, out _);
+		Attempts.Succeeded(key);
 		var realName = (string)row!["name"]!;
 		StartSession(ctx, realName);
 		FrixDb.Exec("UPDATE users SET last_login=$t WHERE name=$n", ("$t", now.ToString("O")), ("$n", realName));
 		FrixDb.Audit(realName, ip, "login");
 		Log.Info("Web panel: {0} giriş yaptı ({1})", realName, ip);
 		await WriteJson(ctx, 200, new { ok = true });
+	}
+
+	private static Task WriteLocked(HttpContext ctx, TimeSpan wait)
+	{
+		Log.Warn("Web panel: {0} adresinden çok fazla hatalı deneme, geçici olarak kilitli.", Ip(ctx));
+		return WriteJson(ctx, 429, new { error = "locked", minutes = Math.Ceiling(wait.TotalMinutes) });
 	}
 
 	public static async Task Logout(HttpContext ctx)
@@ -315,7 +304,7 @@ public static class PanelAuth
 		{
 			HttpOnly = true,
 			SameSite = SameSiteMode.Strict,
-			Secure = ctx.Request.IsHttps,
+			Secure = ctx.Request.IsHttps || PanelClient.ViaProxy(ctx) && ctx.Request.Headers["X-Forwarded-Proto"] == "https",
 			Path = "/",
 			MaxAge = SessionLifetime,
 		});
@@ -389,14 +378,7 @@ public static class PanelAuth
 
 	// ---------------------------------------------------------------- HTTP yardımcıları
 
-	public static string Ip(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
-
-	public static bool IsLocal(HttpContext ctx)
-	{
-		var ip = ctx.Connection.RemoteIpAddress;
-		return ip != null && IPAddress.IsLoopback(ip)
-			&& !ctx.Request.Headers.ContainsKey("X-Forwarded-For") && !ctx.Request.Headers.ContainsKey("X-Real-IP");
-	}
+	public static string Ip(HttpContext ctx) => PanelClient.Address(ctx)?.ToString() ?? "?";
 
 	public static async Task<JsonObject> ReadJson(HttpContext ctx)
 	{

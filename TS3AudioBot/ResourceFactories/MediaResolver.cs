@@ -28,14 +28,14 @@ public sealed class MediaResolver : IResourceResolver, IPlaylistResolver, IThumb
 
 	public string ResolverFor => "media";
 
-	public MatchCertainty MatchResource(ResolveContext _, string uri) =>
-		File.Exists(uri)
+	public MatchCertainty MatchResource(ResolveContext ctx, string uri) =>
+		FindLocal(ctx.Config, uri, File.Exists) != null
 		? MatchCertainty.Always
 		: MatchCertainty.OnlyIfLast;
 
-	public MatchCertainty MatchPlaylist(ResolveContext _, string uri) =>
-		Directory.Exists(uri) ? MatchCertainty.Always :
-		File.Exists(uri) ? MatchCertainty.Always
+	public MatchCertainty MatchPlaylist(ResolveContext ctx, string uri) =>
+		FindLocal(ctx.Config, uri, Directory.Exists) != null || FindLocal(ctx.Config, uri, File.Exists) != null
+		? MatchCertainty.Always
 		: MatchCertainty.OnlyIfLast;
 
 	public Task<PlayResource> GetResource(ResolveContext ctx, string uri, CancellationToken cancellationToken)
@@ -139,33 +139,44 @@ public sealed class MediaResolver : IResourceResolver, IPlaylistResolver, IThumb
 
 	private static Uri GetUri(ConfBot conf, string uri)
 	{
-		if (Uri.TryCreate(uri, UriKind.Absolute, out Uri? uriResult))
-		{
+		if (Uri.TryCreate(uri, UriKind.Absolute, out Uri? uriResult) && !uriResult.IsFile())
 			return uriResult;
-		}
-		else
-		{
-			Log.Trace("Finding media path: '{0}'", uri);
 
-			Uri? file = null;
-			if (conf.LocalConfigDir != null)
-				file ??= TryInPath(Path.Combine(conf.LocalConfigDir, BotPaths.Music), uri);
-			file ??= TryInPath(conf.GetParent().Factories.Media.Path.Value, uri);
-
-			if (file is null)
-				throw Error.LocalStr(strings.error_media_file_not_found);
-			return file;
-		}
+		Log.Trace("Finding media path: '{0}'", uri);
+		var file = FindLocal(conf, uri, File.Exists) ?? throw Error.LocalStr(strings.error_media_file_not_found);
+		return new Uri(file, UriKind.Absolute);
 	}
 
-	private static Uri? TryInPath(string pathPrefix, string file)
+	/// <summary>
+	/// Frix: yerel dosyalar sadece müzik klasörlerinden açılır (botun music klasörü, ayardaki medya klasörü, panel kütüphanesi).
+	/// Yol klasörün dışındaysa diske hiç bakılmaz; "\\\\sunucu\\paylaşım" yolları da ağa bağlanmaz.
+	/// </summary>
+	private static string? FindLocal(ConfBot conf, string path, Func<string, bool> exists)
+	{
+		if (Uri.TryCreate(path, UriKind.Absolute, out var uri))
+		{
+			if (!uri.IsFile()) return null;
+			path = uri.LocalPath;
+		}
+		string?[] roots =
+		[
+			conf.LocalConfigDir is { } dir ? Path.Combine(dir, BotPaths.Music) : null,
+			conf.GetParent().Factories.Media.Path.Value,
+			Frix.FrixLibrary.Dir,
+		];
+		return roots.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => InsideFolder(r!, path)).FirstOrDefault(p => p != null && exists(p));
+	}
+
+	/// <summary>Yol klasörün içindeyse tam halini, değilse null döner. Diske erişmez.</summary>
+	internal static string? InsideFolder(string folder, string path)
 	{
 		try
 		{
-			var musicPathPrefix = Path.GetFullPath(pathPrefix);
-			var fullPath = Path.Combine(musicPathPrefix, file);
-			if (fullPath.StartsWith(musicPathPrefix, StringComparison.Ordinal) && File.Exists(fullPath))
-				return new Uri(fullPath, UriKind.Absolute);
+			var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+			var full = Path.GetFullPath(Path.Combine(root, path));
+			var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+			var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+			return full.StartsWith(prefix, comparison) ? full : null;
 		}
 		catch (Exception ex)
 		when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
@@ -177,11 +188,11 @@ public sealed class MediaResolver : IResourceResolver, IPlaylistResolver, IThumb
 
 	public async Task<Playlist> GetPlaylist(ResolveContext ctx, string url, CancellationToken cancellationToken)
 	{
-		if (Directory.Exists(url)) // TODO rework for security
+		if (FindLocal(ctx.Config, url, Directory.Exists) is { } folder)
 		{
 			try
 			{
-				var di = new DirectoryInfo(url);
+				var di = new DirectoryInfo(folder);
 				var plist = new Playlist().SetTitle(di.Name);
 				foreach (var file in di.EnumerateFiles())
 				{
@@ -209,7 +220,7 @@ public sealed class MediaResolver : IResourceResolver, IPlaylistResolver, IThumb
 		{
 			if (uri.IsFile())
 			{
-				using var stream = File.OpenRead(uri.AbsolutePath);
+				using var stream = File.OpenRead(uri.LocalPath);
 				return await GetPlaylistContentAsync(stream, url, null, cancellationToken);
 			}
 			else if (uri.IsWeb())

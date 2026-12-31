@@ -2,9 +2,11 @@
 // çalan şarkıyı bot adı / açıklaması yapan eklenti.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using TSLib;
 
 namespace TS3AudioBot.Frix;
 
@@ -25,7 +27,21 @@ public sealed class MusicPlugin : FrixPlugin
 		new("announce", "bool", "Çalan şarkıyı kanala duyur", "Announce the playing song in the channel", true, null,
 			"Her şarkı başladığında kanala 'Şimdi çalıyor' mesajı yazılır (metni: Bot metinleri → nowplaying).",
 			"Posts a 'Now playing' message to the channel when each song starts (text: Bot texts → nowplaying)."),
+		new("classicAccess", "select", "Klasik komutları kim kullanabilir", "Who can use the classic commands", "everyone", ["everyone", "groups", "nobody"],
+			"TS3AudioBot'un kendi komutları: " + FrixClassic.Names + ". Komut listesindeki bir ada verilen kısayollar buna dahil değildir; onları DJ modu yönetir.",
+			"TS3AudioBot's own commands: " + FrixClassic.Names + ". Names you gave to commands in the command list are not included; DJ mode controls those."),
+		new("classicGroups", "text", "Klasik komutlar için grup ID'leri", "Group IDs for the classic commands", "", null,
+			"Sadece 'Seçili gruplar' seçiliyken geçerlidir. Boşsa kimse kullanamaz.",
+			"Only used with 'Selected groups'. If empty, nobody can use them."),
 	];
+
+	/// <summary>Klasik komutu bu kişi kullanabilir mi? Müzik parçası kapalıyken de geçerlidir (kontroller radyoyla çalışır).</summary>
+	public bool AllowsClassic(IEnumerable<ServerGroupId>? groups) => S("classicAccess") switch
+	{
+		"nobody" => false,
+		"groups" => PluginContext.ParseIds(S("classicGroups")) is var ids && (groups?.Any(g => ids.Contains(g.Value)) ?? false),
+		_ => true,
+	};
 
 	public bool ForcePlay => B("forcePlay");
 	public bool Announce => B("announce");

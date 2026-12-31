@@ -114,6 +114,7 @@ public class BotCommand : FunctionCommand
 		// Check permissions
 		if (!await info.HasRights(requiredRights))
 			throw new CommandException(string.Format(strings.error_missing_right, InvokeName, RequiredRight), CommandExceptionReason.MissingRights);
+		Frix.FrixClassic.Check(info, InvokeName, arguments.Count > 0);
 
 		return await base.Execute(info, arguments);
 	}

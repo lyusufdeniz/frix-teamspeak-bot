@@ -71,6 +71,6 @@ Everything is kept in the Frix folder (Docker: `/data`):
 
 - Passwords are stored as PBKDF2-SHA256 hashes; sessions use HttpOnly, SameSite=Strict cookies and a CSRF check.
 - After 5 wrong logins an address is locked for 10 minutes.
-- The first-time setup from another computer needs the one-time setup code.
+- The first-time setup needs the one-time setup code.
 - The panel itself speaks plain HTTP: use a reverse proxy with HTTPS when it is reachable from the internet
   ([example](#installation)).

@@ -28,16 +28,19 @@ public static class YoutubeDlHelper
 	public static ConfPath? DataObj { private get; set; }
 	private static string? YoutubeDlPath => DataObj?.Path.Value;
 
-	private const string ParamGetSingleVideo = " --no-warnings --dump-json --id --";
-	private const string ParamGetPlaylist = "--no-warnings --yes-playlist --flat-playlist --dump-single-json --id --";
-	private const string ParamGetSearch = "--no-warnings --flat-playlist --dump-single-json -- ytsearch10:";
+	// Her parametre ayrı verilir; "--" sonrasındaki değer hiçbir zaman seçenek olarak okunmaz
+	internal static string[] SingleVideoArgs(string id) => ["--no-warnings", "--dump-json", "--id", "--", id];
+	internal static string[] PlaylistArgs(string url) => ["--no-warnings", "--yes-playlist", "--flat-playlist", "--dump-single-json", "--id", "--", url];
+	internal static string[] SearchArgs(string text) => ["--no-warnings", "--flat-playlist", "--dump-single-json", "--", "ytsearch10:" + text];
+
+	private static string[] WithScript(string script, string[] args) => script.Length == 0 ? args : [script, .. args];
 
 	public static async Task<JsonYtdlDump> GetSingleVideo(string id, CancellationToken cancellationToken)
 	{
 		if (FindYoutubeDl() is not { } ytdlPath)
 			throw Error.LocalStr(strings.error_ytdl_not_found);
 
-		var param = $"{ytdlPath.param}{ParamGetSingleVideo} {id}";
+		var param = WithScript(ytdlPath.param, SingleVideoArgs(id));
 		return await RunYoutubeDl<JsonYtdlDump>(ytdlPath.ytdlpath, param, cancellationToken);
 	}
 
@@ -46,7 +49,7 @@ public static class YoutubeDlHelper
 		if (FindYoutubeDl() is not { } ytdlPath)
 			throw Error.LocalStr(strings.error_ytdl_not_found);
 
-		var param = $"{ytdlPath.param}{ParamGetPlaylist} {url}";
+		var param = WithScript(ytdlPath.param, PlaylistArgs(url));
 		return await RunYoutubeDl<JsonYtdlPlaylistDump>(ytdlPath.ytdlpath, param, cancellationToken);
 	}
 
@@ -55,7 +58,7 @@ public static class YoutubeDlHelper
 		if (FindYoutubeDl() is not { } ytdlPath)
 			throw Error.LocalStr(strings.error_ytdl_not_found);
 
-		var param = $"{ytdlPath.param}{ParamGetSearch}\"{text}\"";
+		var param = WithScript(ytdlPath.param, SearchArgs(text));
 		return await RunYoutubeDl<JsonYtdlPlaylistDump>(ytdlPath.ytdlpath, param, cancellationToken);
 	}
 
@@ -128,12 +131,12 @@ public static class YoutubeDlHelper
 		// Example: /home/teamspeak/youtube-dl where 'youtube-dl' is the github project folder
 		string fullCustomPathGhProject = Path.Combine(fullCustomPath, "youtube_dl", "__main__.py");
 		if (File.Exists(fullCustomPathGhProject))
-			return ("python", $"\"{fullCustomPathGhProject}\"");
+			return ("python", fullCustomPathGhProject);
 
 		return null;
 	}
 
-	public static async Task<T> RunYoutubeDl<T>(string path, string args, CancellationToken cancellationToken) where T : notnull
+	public static async Task<T> RunYoutubeDl<T>(string path, IEnumerable<string> args, CancellationToken cancellationToken) where T : notnull
 	{
 		try
 		{
@@ -143,7 +146,7 @@ public static class YoutubeDlHelper
 
 			using var tmproc = new Process();
 			tmproc.StartInfo.FileName = path;
-			tmproc.StartInfo.Arguments = args;
+			foreach (var arg in args) tmproc.StartInfo.ArgumentList.Add(arg);
 			tmproc.StartInfo.UseShellExecute = false;
 			tmproc.StartInfo.CreateNoWindow = true;
 			tmproc.StartInfo.RedirectStandardOutput = true;

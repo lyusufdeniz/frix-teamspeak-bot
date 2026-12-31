@@ -70,6 +70,11 @@ public static class FrixChat
 		return m.Success ? m.Groups[1].Value : null;
 	}
 
+	private static readonly Regex YtIdOnly = new(@"\A[A-Za-z0-9_-]{11}\z", RegexOptions.Compiled);
+
+	/// <summary>Metin tam olarak bir YouTube video kimliği mi (11 karakter, başka hiçbir şey yok)?</summary>
+	public static bool IsYoutubeId(string? id) => id != null && YtIdOnly.IsMatch(id);
+
 	/// <summary>Kullanıcıdan/YouTube'dan gelen metindeki BBCode'u etkisiz bırakır.</summary>
 	public static string Escape(string text) => text.Replace("[", "［").Replace("]", "］");
 }

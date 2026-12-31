@@ -105,6 +105,9 @@ public class ConfWeb : ConfigTable
 		"An array of all urls the web api should be possible to be accessed with.");
 	public ConfigValue<ushort> Port { get; } = new("port", 58913,
 		"The port for the web server.");
+	public ConfigArray<string> TrustedProxies { get; } = new("trusted_proxies", [],
+		"Addresses of reverse proxies on other machines or containers, e.g. [\"172.18.0.1\"].\n" +
+		"Their X-Forwarded-For / X-Real-IP header is used as the visitor's address. This machine is always trusted.");
 
 	public ConfWebApi Api { get; } = Create<ConfWebApi>("api");
 	public ConfWebInterface Interface { get; } = Create<ConfWebInterface>("interface");
