@@ -64,11 +64,11 @@ veriler kalır.
 
 ## İlk açılış
 
-Paneli tarayıcıda aç:
+Paneli tarayıcıda aç. Yönetici hesabını yalnızca botun sahibi açabilsin diye kurulum sihirbazı 8 karakterlik bir
+**kurulum kodu** ister. Kod loga yazılır ve Frix klasöründeki `KURULUM_KODU.txt` dosyasına kaydedilir
+(Linux: `/opt/frix`, Docker: `docker logs frix`). Kurulumdan sonra dosya silinir.
 
-- **Aynı bilgisayardan** (`localhost`): kurulum sihirbazı doğrudan açılır.
-- **Başka bir bilgisayardan**: sihirbaz 8 karakterlik bir **kurulum kodu** ister. Kod loga yazılır ve Frix klasöründeki
-  `KURULUM_KODU.txt` dosyasına kaydedilir (Linux: `/opt/frix`, Docker: `docker logs frix`). Kurulumdan sonra dosya silinir.
+Windows'ta paneli Frix tepsi simgesine çift tıklayarak aç: kod forma kendiliğinden yazılır.
 
 Sihirbaz dili, yönetici kullanıcı adını ve şifresini sorar. Seçilen dil panelin, botun cevaplarının ve komut adlarının
 dilini belirler.
@@ -102,6 +102,18 @@ frix.ornek.com {
   reverse_proxy 127.0.0.1:58913
 }
 ```
+
+Giriş sınırı hatalı şifreleri ziyaretçi başına sayar; bunun için vekilin ziyaretçinin adresini iletmesi gerekir. Caddy
+bunu kendisi yapar; nginx'te `location` bloğuna şu satırları ekle:
+
+```
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Vekil başka bir bilgisayarda ya da kapsayıcıdaysa adresini `ts3audiobot.toml` içinde `[web]` altındaki `trusted_proxies`
+ayarına yaz, ör. `trusted_proxies = ["172.18.0.1"]`.
 
 ## Güncelleme
 

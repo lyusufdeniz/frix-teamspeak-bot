@@ -85,12 +85,7 @@ public sealed class WebApi
 			return;
 		}
 
-		if (IPAddress.IsLoopback(remoteAddress)
-			&& request.Headers.TryGetValue("X-Real-IP", out var realIpStr)
-			&& IPAddress.TryParse(realIpStr, out var realIp))
-		{
-			remoteAddress = realIp;
-		}
+		remoteAddress = PanelClient.Address(context) ?? remoteAddress;
 		apiCallData.IpAddress = remoteAddress;
 		apiCallData.RequestUrl = new Uri(Dummy, context.Features.Get<IHttpRequestFeature>().RawTarget);
 

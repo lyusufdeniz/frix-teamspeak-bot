@@ -15,4 +15,6 @@ public static class Limits
 	public static long MaxImageStreamSize { get; } = 10_000_000;
 	/// <summary>Max image size which is allowed to be resized from.</summary>
 	public static long MaxImageDimension { get; } = 10_000;
+	/// <summary>Max pixels decoded in total (all animation frames together); 4 bytes each, so about 100 MB.</summary>
+	public static long MaxImagePixels { get; } = 25_000_000;
 }

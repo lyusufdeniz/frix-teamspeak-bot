@@ -94,13 +94,20 @@ public sealed class AutoplayPlugin : FrixPlugin
 		return own != null && Ctx.RealClients().Any(c => c.Channel == own);
 	}
 
+	internal static string[] RelatedArgs(string videoId) =>
+	[
+		"--no-warnings", "--flat-playlist", "--playlist-end", "25", "--print", "%(id)s\t%(title)s",
+		"--", $"https://www.youtube.com/watch?v={videoId}&list=RD{videoId}",
+	];
+
 	/// <summary>YouTube "mix" listesinden daha önce çalınmamış bir şarkı seçer.</summary>
 	private (string id, string title)? Related(string videoId)
 	{
+		// Kimlik favorilerden ya da eski çalma listelerinden de gelebilir; burada da doğrulanır
+		if (!FrixChat.IsYoutubeId(videoId)) return null;
 		var exe = ResourceFactories.Youtube.YtdlpStream.FindExe();
 		if (exe is null) return null;
-		var url = $"https://www.youtube.com/watch?v={videoId}&list=RD{videoId}";
-		var psi = new ProcessStartInfo(exe, $"--no-warnings --flat-playlist --playlist-end 25 --print \"%(id)s\t%(title)s\" \"{url}\"")
+		var psi = new ProcessStartInfo(exe, RelatedArgs(videoId))
 		{
 			UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
 			StandardOutputEncoding = Encoding.UTF8, WorkingDirectory = AppContext.BaseDirectory,

@@ -364,6 +364,9 @@ public sealed class FrixPluginHost
 	/// <summary>Komutların eklentiye erişmesi için: bu botta açık olan T eklentisi.</summary>
 	public static T? Enabled<T>(string? bot) where T : FrixPlugin
 		=> bot is null ? null : For(bot)?.Plugins.OfType<T>().FirstOrDefault(p => p.Enabled);
+	/// <summary>Bu bottaki T eklentisi; kapalı olsa da ayarları okunabilir.</summary>
+	public static T? Find<T>(string? bot) where T : FrixPlugin
+		=> bot is null ? null : For(bot)?.Plugins.OfType<T>().FirstOrDefault();
 	/// <summary>
 	/// "id" ya da "id:ayar" biçimindeki gereksinim bu botta açık mı? Bot çalışmıyorsa veritabanına bakar.
 	/// </summary>

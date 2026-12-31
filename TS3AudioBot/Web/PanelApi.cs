@@ -645,6 +645,7 @@ public static class PanelApi
 		var query = (body.Str("query") ?? "").Trim();
 		var id = body.Str("id");
 		if (query.Length == 0 && string.IsNullOrEmpty(id)) throw Bad("empty");
+		if (!string.IsNullOrEmpty(id) && !FrixChat.IsYoutubeId(id)) throw NotFound("song_not_found");
 		var invoker = PanelInvoker(user);
 		var now = body.Bool("now") == true;
 

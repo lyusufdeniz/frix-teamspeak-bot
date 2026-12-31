@@ -19,7 +19,7 @@ Roles: `viewer` < `dj` < `admin`.
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `state` | – | `{setupRequired, setupNeedsCode, user: {name, role} \| null, lang: "tr"\|"en", version}` |
-| POST | `setup` | `{user, pass, code?, lang?}` | `{ok}` and logs in. `code` is required only when `setupNeedsCode` is true (remote setup; code is in `KURULUM_KODU.txt` next to the bot and in the logs). |
+| POST | `setup` | `{user, pass, code?, lang?}` | `{ok}` and logs in. `code` is always required (it is in `KURULUM_KODU.txt` next to the bot and in the logs). |
 | POST | `login` | `{user, pass}` | `{ok}` |
 | POST | `logout` | – | `{ok}` |
 

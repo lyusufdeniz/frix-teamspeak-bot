@@ -102,7 +102,7 @@ internal sealed class TrayContext : ApplicationContext
 		var firstRun = !File.Exists(Path.Combine(baseDir, "frix.db")) || File.Exists(Path.Combine(baseDir, "KURULUM_KODU.txt"));
 		tray.ShowBalloonTip(5000, "Frix is running",
 			firstRun
-				? $"First run: open http://localhost:{port} and create the admin account."
+				? "First run: double-click the Frix icon to open the panel and create the admin account."
 				: $"Panel: http://localhost:{port}\nDouble-click the icon to open the panel.",
 			ToolTipIcon.Info);
 	}
@@ -338,7 +338,15 @@ internal sealed class TrayContext : ApplicationContext
 
 	public static void OpenPanel(int port)
 	{
-		try { Process.Start(new ProcessStartInfo($"http://localhost:{port}/") { UseShellExecute = true }); }
+		// İlk kurulumda kodu forma hazır doldurur. "#" sonrası sunucuya ya da başka sitelere gönderilmez.
+		var setup = "";
+		try
+		{
+			var code = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "KURULUM_KODU.txt")).Trim();
+			if (Regex.IsMatch(code, @"\A[A-Z0-9]{8}\z")) setup = "#setup=" + code;
+		}
+		catch { }
+		try { Process.Start(new ProcessStartInfo($"http://localhost:{port}/{setup}") { UseShellExecute = true }); }
 		catch { }
 	}
 }

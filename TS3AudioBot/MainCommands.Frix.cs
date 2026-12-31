@@ -57,15 +57,17 @@ public static partial class MainCommands
 	}
 
 	[Command("duraklat")]
-	public static string CommandDuraklat(Player player)
+	public static string CommandDuraklat(ExecutionInformation info, InvokerData invoker, Player player)
 	{
+		DjControl(info, invoker);
 		player.Paused = true;
 		return FrixText.Get("cmd.paused");
 	}
 
 	[Command("devam")]
-	public static string CommandDevam(Player player)
+	public static string CommandDevam(ExecutionInformation info, InvokerData invoker, Player player)
 	{
+		DjControl(info, invoker);
 		player.Paused = false;
 		return FrixText.Get("cmd.resumed");
 	}
@@ -121,8 +123,9 @@ public static partial class MainCommands
 	}
 
 	[Command("temizle")]
-	public static string CommandTemizle(PlaylistManager playlistManager, PlayManager playManager)
+	public static string CommandTemizle(ExecutionInformation info, InvokerData invoker, PlaylistManager playlistManager, PlayManager playManager)
 	{
+		DjControl(info, invoker);
 		// Çalan şarkı kalsın, sadece sıradakiler silinsin
 		var idx = playlistManager.Index;
 		var playing = playManager.IsPlaying;

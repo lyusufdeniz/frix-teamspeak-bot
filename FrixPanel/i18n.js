@@ -19,7 +19,7 @@ window.I18N = {
     'setup.user': 'Kullanıcı adı', 'setup.userHelp': '3-32 karakter: harf, rakam, _ - .',
     'setup.pass': 'Şifre', 'setup.passHelp': 'En az 8 karakter.', 'setup.pass2': 'Şifre (tekrar)',
     'setup.codeTitle': 'Kurulum kodu gerekli',
-    'setup.codeHelp': 'Panele başka bir bilgisayardan bağlandığın için güvenlik amacıyla kurulum kodu isteniyor. Kodu botun klasöründeki `KURULUM_KODU.txt` dosyasında veya bot kayıtlarında (log) bulabilirsin.',
+    'setup.codeHelp': 'Yönetici hesabını yalnızca botun sahibi açabilsin diye kurulum kodu isteniyor. Kodu botun klasöründeki `KURULUM_KODU.txt` dosyasında veya bot kayıtlarında (log) bulabilirsin.',
     'setup.code': 'Kurulum kodu', 'setup.mismatch': 'Şifreler aynı değil.', 'setup.needCode': 'Kurulum kodunu gir.', 'setup.done': 'Kurulum tamamlandı!',
 
     'top.botSelect': 'Kontrol edilen bot', 'top.logout': 'Çıkış yap', 'top.userMenu': 'Kullanıcı menüsü',
@@ -98,7 +98,7 @@ window.I18N = {
     'plugins.enabled': 'Açık', 'plugins.noRadio': '— Radyo seç —', 'plugins.none': 'Eklenti yok',
     'plugins.on': '{name} açıldı', 'plugins.off': '{name} kapatıldı',
     'opt.server': 'Sunucu', 'opt.channel': 'Kanal', 'opt.both': 'İkisi de', 'opt.private': 'Özel mesaj', 'opt.poke': 'Dürt (poke)',
-    'opt.sequential': 'Sırayla', 'opt.random': 'Rastgele',
+    'opt.sequential': 'Sırayla', 'opt.random': 'Rastgele', 'opt.everyone': 'Herkes', 'opt.groups': 'Seçili gruplar', 'opt.nobody': 'Hiç kimse',
 
     'commands.title': 'Komutlar', 'commands.sub': 'TeamSpeak sohbet komutları ve botun cevap metinleri.',
     'commands.tabCommands': 'Komutlar', 'commands.tabTexts': 'Bot metinleri',
@@ -284,7 +284,7 @@ window.I18N = {
     'setup.user': 'Username', 'setup.userHelp': '3-32 characters: letters, digits, _ - .',
     'setup.pass': 'Password', 'setup.passHelp': 'At least 8 characters.', 'setup.pass2': 'Password (again)',
     'setup.codeTitle': 'Setup code required',
-    'setup.codeHelp': 'You are connecting from another computer, so a setup code is required for security. You can find it in the `KURULUM_KODU.txt` file in the bot folder or in the bot logs.',
+    'setup.codeHelp': 'The setup code makes sure that only the owner of the bot can create the admin account. You can find it in the `KURULUM_KODU.txt` file in the bot folder or in the bot logs.',
     'setup.code': 'Setup code', 'setup.mismatch': 'Passwords don\'t match.', 'setup.needCode': 'Enter the setup code.', 'setup.done': 'Setup complete!',
 
     'top.botSelect': 'Bot being controlled', 'top.logout': 'Sign out', 'top.userMenu': 'User menu',
@@ -363,7 +363,7 @@ window.I18N = {
     'plugins.enabled': 'Enabled', 'plugins.noRadio': '— Pick a radio —', 'plugins.none': 'No plugins',
     'plugins.on': '{name} enabled', 'plugins.off': '{name} disabled',
     'opt.server': 'Server', 'opt.channel': 'Channel', 'opt.both': 'Both', 'opt.private': 'Private message', 'opt.poke': 'Poke',
-    'opt.sequential': 'In order', 'opt.random': 'Random',
+    'opt.sequential': 'In order', 'opt.random': 'Random', 'opt.everyone': 'Everyone', 'opt.groups': 'Selected groups', 'opt.nobody': 'Nobody',
 
     'commands.title': 'Commands', 'commands.sub': 'TeamSpeak chat commands and the bot\'s reply texts.',
     'commands.tabCommands': 'Commands', 'commands.tabTexts': 'Bot texts',
@@ -549,7 +549,7 @@ window.I18N = {
     'setup.user': 'Benutzername', 'setup.userHelp': '3-32 Zeichen: Buchstaben, Ziffern, _ - .',
     'setup.pass': 'Passwort', 'setup.passHelp': 'Mindestens 8 Zeichen.', 'setup.pass2': 'Passwort (wiederholen)',
     'setup.codeTitle': 'Einrichtungscode erforderlich',
-    'setup.codeHelp': 'Du verbindest dich von einem anderen Computer, daher ist aus Sicherheitsgründen ein Einrichtungscode nötig. Du findest ihn in der Datei `KURULUM_KODU.txt` im Bot-Ordner oder in den Bot-Logs.',
+    'setup.codeHelp': 'Der Einrichtungscode stellt sicher, dass nur der Besitzer des Bots das Admin-Konto anlegen kann. Du findest ihn in der Datei `KURULUM_KODU.txt` im Bot-Ordner oder in den Bot-Logs.',
     'setup.code': 'Einrichtungscode', 'setup.mismatch': 'Die Passwörter stimmen nicht überein.', 'setup.needCode': 'Gib den Einrichtungscode ein.', 'setup.done': 'Einrichtung abgeschlossen!',
 
     'top.botSelect': 'Gesteuerter Bot', 'top.logout': 'Abmelden', 'top.userMenu': 'Benutzermenü',
@@ -628,7 +628,7 @@ window.I18N = {
     'plugins.enabled': 'Aktiviert', 'plugins.noRadio': '— Radio wählen —', 'plugins.none': 'Keine Plugins',
     'plugins.on': '{name} aktiviert', 'plugins.off': '{name} deaktiviert',
     'opt.server': 'Server', 'opt.channel': 'Kanal', 'opt.both': 'Beides', 'opt.private': 'Privatnachricht', 'opt.poke': 'Anstupsen',
-    'opt.sequential': 'Der Reihe nach', 'opt.random': 'Zufällig',
+    'opt.sequential': 'Der Reihe nach', 'opt.random': 'Zufällig', 'opt.everyone': 'Alle', 'opt.groups': 'Ausgewählte Gruppen', 'opt.nobody': 'Niemand',
 
     'commands.title': 'Befehle', 'commands.sub': 'TeamSpeak-Chatbefehle und die Antworttexte des Bots.',
     'commands.tabCommands': 'Befehle', 'commands.tabTexts': 'Bot-Texte',
@@ -815,7 +815,7 @@ window.I18N = {
     'setup.user': 'Usuario', 'setup.userHelp': '3-32 caracteres: letras, dígitos, _ - .',
     'setup.pass': 'Contraseña', 'setup.passHelp': 'Al menos 8 caracteres.', 'setup.pass2': 'Contraseña (otra vez)',
     'setup.codeTitle': 'Se necesita un código de configuración',
-    'setup.codeHelp': 'Te estás conectando desde otro equipo, así que por seguridad se necesita un código de configuración. Lo encontrarás en el archivo `KURULUM_KODU.txt` de la carpeta del bot o en los registros del bot.',
+    'setup.codeHelp': 'El código de configuración garantiza que solo el dueño del bot pueda crear la cuenta de administrador. Lo encontrarás en el archivo `KURULUM_KODU.txt` de la carpeta del bot o en los registros del bot.',
     'setup.code': 'Código de configuración', 'setup.mismatch': 'Las contraseñas no coinciden.', 'setup.needCode': 'Introduce el código de configuración.', 'setup.done': '¡Configuración completada!',
 
     'top.botSelect': 'Bot controlado', 'top.logout': 'Cerrar sesión', 'top.userMenu': 'Menú de usuario',
@@ -894,7 +894,7 @@ window.I18N = {
     'plugins.enabled': 'Activado', 'plugins.noRadio': '— Elige una radio —', 'plugins.none': 'No hay plugins',
     'plugins.on': '{name} activado', 'plugins.off': '{name} desactivado',
     'opt.server': 'Servidor', 'opt.channel': 'Canal', 'opt.both': 'Ambos', 'opt.private': 'Mensaje privado', 'opt.poke': 'Toque',
-    'opt.sequential': 'En orden', 'opt.random': 'Aleatorio',
+    'opt.sequential': 'En orden', 'opt.random': 'Aleatorio', 'opt.everyone': 'Todos', 'opt.groups': 'Grupos seleccionados', 'opt.nobody': 'Nadie',
 
     'commands.title': 'Comandos', 'commands.sub': 'Comandos de chat de TeamSpeak y textos de respuesta del bot.',
     'commands.tabCommands': 'Comandos', 'commands.tabTexts': 'Textos del bot',
@@ -1081,7 +1081,7 @@ window.I18N = {
     'setup.user': 'Nom d\'utilisateur', 'setup.userHelp': '3 à 32 caractères : lettres, chiffres, _ - .',
     'setup.pass': 'Mot de passe', 'setup.passHelp': 'Au moins 8 caractères.', 'setup.pass2': 'Mot de passe (confirmation)',
     'setup.codeTitle': 'Code d\'installation requis',
-    'setup.codeHelp': 'Tu te connectes depuis un autre ordinateur, un code d\'installation est donc requis par sécurité. Tu le trouveras dans le fichier `KURULUM_KODU.txt` du dossier du bot ou dans les journaux du bot.',
+    'setup.codeHelp': 'Le code d\'installation garantit que seul le propriétaire du bot peut créer le compte administrateur. Tu le trouveras dans le fichier `KURULUM_KODU.txt` du dossier du bot ou dans les journaux du bot.',
     'setup.code': 'Code d\'installation', 'setup.mismatch': 'Les mots de passe ne correspondent pas.', 'setup.needCode': 'Saisis le code d\'installation.', 'setup.done': 'Installation terminée !',
 
     'top.botSelect': 'Bot contrôlé', 'top.logout': 'Se déconnecter', 'top.userMenu': 'Menu utilisateur',
@@ -1160,7 +1160,7 @@ window.I18N = {
     'plugins.enabled': 'Activé', 'plugins.noRadio': '— Choisis une radio —', 'plugins.none': 'Aucun plugin',
     'plugins.on': '{name} activé', 'plugins.off': '{name} désactivé',
     'opt.server': 'Serveur', 'opt.channel': 'Canal', 'opt.both': 'Les deux', 'opt.private': 'Message privé', 'opt.poke': 'Poke',
-    'opt.sequential': 'Dans l\'ordre', 'opt.random': 'Aléatoire',
+    'opt.sequential': 'Dans l\'ordre', 'opt.random': 'Aléatoire', 'opt.everyone': 'Tout le monde', 'opt.groups': 'Groupes sélectionnés', 'opt.nobody': 'Personne',
 
     'commands.title': 'Commandes', 'commands.sub': 'Commandes du chat TeamSpeak et textes de réponse du bot.',
     'commands.tabCommands': 'Commandes', 'commands.tabTexts': 'Textes du bot',
@@ -1347,7 +1347,7 @@ window.I18N = {
     'setup.user': 'Имя пользователя', 'setup.userHelp': '3–32 символа: буквы, цифры, _ - .',
     'setup.pass': 'Пароль', 'setup.passHelp': 'Минимум 8 символов.', 'setup.pass2': 'Пароль (ещё раз)',
     'setup.codeTitle': 'Нужен код установки',
-    'setup.codeHelp': 'Ты подключаешься с другого компьютера, поэтому в целях безопасности нужен код установки. Его можно найти в файле `KURULUM_KODU.txt` в папке бота или в логах бота.',
+    'setup.codeHelp': 'Код установки нужен, чтобы только владелец бота мог создать аккаунт администратора. Его можно найти в файле `KURULUM_KODU.txt` в папке бота или в логах бота.',
     'setup.code': 'Код установки', 'setup.mismatch': 'Пароли не совпадают.', 'setup.needCode': 'Введи код установки.', 'setup.done': 'Настройка завершена!',
 
     'top.botSelect': 'Управляемый бот', 'top.logout': 'Выйти', 'top.userMenu': 'Меню пользователя',
@@ -1426,7 +1426,7 @@ window.I18N = {
     'plugins.enabled': 'Включён', 'plugins.noRadio': '— Выбери радио —', 'plugins.none': 'Плагинов нет',
     'plugins.on': '{name} включён', 'plugins.off': '{name} выключен',
     'opt.server': 'Сервер', 'opt.channel': 'Канал', 'opt.both': 'Оба', 'opt.private': 'Личное сообщение', 'opt.poke': 'Тычок',
-    'opt.sequential': 'По порядку', 'opt.random': 'Случайно',
+    'opt.sequential': 'По порядку', 'opt.random': 'Случайно', 'opt.everyone': 'Все', 'opt.groups': 'Выбранные группы', 'opt.nobody': 'Никто',
 
     'commands.title': 'Команды', 'commands.sub': 'Чат-команды TeamSpeak и тексты ответов бота.',
     'commands.tabCommands': 'Команды', 'commands.tabTexts': 'Тексты бота',
@@ -1613,7 +1613,7 @@ window.I18N = {
     'setup.user': 'Usuário', 'setup.userHelp': '3-32 caracteres: letras, dígitos, _ - .',
     'setup.pass': 'Senha', 'setup.passHelp': 'No mínimo 8 caracteres.', 'setup.pass2': 'Senha (de novo)',
     'setup.codeTitle': 'Código de configuração necessário',
-    'setup.codeHelp': 'Você está se conectando de outro computador, então, por segurança, é necessário um código de configuração. Ele está no arquivo `KURULUM_KODU.txt` na pasta do bot ou nos logs do bot.',
+    'setup.codeHelp': 'O código de configuração garante que só o dono do bot possa criar a conta de administrador. Ele está no arquivo `KURULUM_KODU.txt` na pasta do bot ou nos logs do bot.',
     'setup.code': 'Código de configuração', 'setup.mismatch': 'As senhas não coincidem.', 'setup.needCode': 'Digite o código de configuração.', 'setup.done': 'Configuração concluída!',
 
     'top.botSelect': 'Bot controlado', 'top.logout': 'Sair', 'top.userMenu': 'Menu do usuário',
@@ -1692,7 +1692,7 @@ window.I18N = {
     'plugins.enabled': 'Ativado', 'plugins.noRadio': '— Escolha uma rádio —', 'plugins.none': 'Nenhum plugin',
     'plugins.on': '{name} ativado', 'plugins.off': '{name} desativado',
     'opt.server': 'Servidor', 'opt.channel': 'Canal', 'opt.both': 'Ambos', 'opt.private': 'Mensagem privada', 'opt.poke': 'Cutucar',
-    'opt.sequential': 'Em ordem', 'opt.random': 'Aleatório',
+    'opt.sequential': 'Em ordem', 'opt.random': 'Aleatório', 'opt.everyone': 'Todos', 'opt.groups': 'Grupos selecionados', 'opt.nobody': 'Ninguém',
 
     'commands.title': 'Comandos', 'commands.sub': 'Comandos de chat do TeamSpeak e os textos de resposta do bot.',
     'commands.tabCommands': 'Comandos', 'commands.tabTexts': 'Textos do bot',
@@ -1879,7 +1879,7 @@ window.I18N = {
     'setup.user': 'Nazwa użytkownika', 'setup.userHelp': '3-32 znaki: litery, cyfry, _ - .',
     'setup.pass': 'Hasło', 'setup.passHelp': 'Co najmniej 8 znaków.', 'setup.pass2': 'Hasło (ponownie)',
     'setup.codeTitle': 'Wymagany kod konfiguracji',
-    'setup.codeHelp': 'Łączysz się z innego komputera, więc ze względów bezpieczeństwa wymagany jest kod konfiguracji. Znajdziesz go w pliku `KURULUM_KODU.txt` w folderze bota lub w logach bota.',
+    'setup.codeHelp': 'Kod konfiguracji gwarantuje, że tylko właściciel bota może utworzyć konto administratora. Znajdziesz go w pliku `KURULUM_KODU.txt` w folderze bota lub w logach bota.',
     'setup.code': 'Kod konfiguracji', 'setup.mismatch': 'Hasła nie są takie same.', 'setup.needCode': 'Wpisz kod konfiguracji.', 'setup.done': 'Konfiguracja zakończona!',
 
     'top.botSelect': 'Sterowany bot', 'top.logout': 'Wyloguj się', 'top.userMenu': 'Menu użytkownika',
@@ -1958,7 +1958,7 @@ window.I18N = {
     'plugins.enabled': 'Włączona', 'plugins.noRadio': '— Wybierz radio —', 'plugins.none': 'Brak wtyczek',
     'plugins.on': 'Włączono: {name}', 'plugins.off': 'Wyłączono: {name}',
     'opt.server': 'Serwer', 'opt.channel': 'Kanał', 'opt.both': 'Oba', 'opt.private': 'Wiadomość prywatna', 'opt.poke': 'Szturchnięcie',
-    'opt.sequential': 'Po kolei', 'opt.random': 'Losowo',
+    'opt.sequential': 'Po kolei', 'opt.random': 'Losowo', 'opt.everyone': 'Wszyscy', 'opt.groups': 'Wybrane grupy', 'opt.nobody': 'Nikt',
 
     'commands.title': 'Komendy', 'commands.sub': 'Komendy czatu TeamSpeak i teksty odpowiedzi bota.',
     'commands.tabCommands': 'Komendy', 'commands.tabTexts': 'Teksty bota',
@@ -2145,7 +2145,7 @@ window.I18N = {
     'setup.user': 'Nome utente', 'setup.userHelp': '3-32 caratteri: lettere, cifre, _ - .',
     'setup.pass': 'Password', 'setup.passHelp': 'Almeno 8 caratteri.', 'setup.pass2': 'Password (di nuovo)',
     'setup.codeTitle': 'Codice di configurazione richiesto',
-    'setup.codeHelp': 'Ti stai collegando da un altro computer, quindi per sicurezza serve un codice di configurazione. Lo trovi nel file `KURULUM_KODU.txt` nella cartella del bot o nei log del bot.',
+    'setup.codeHelp': 'Il codice di configurazione garantisce che solo il proprietario del bot possa creare l\'account amministratore. Lo trovi nel file `KURULUM_KODU.txt` nella cartella del bot o nei log del bot.',
     'setup.code': 'Codice di configurazione', 'setup.mismatch': 'Le password non coincidono.', 'setup.needCode': 'Inserisci il codice di configurazione.', 'setup.done': 'Configurazione completata!',
 
     'top.botSelect': 'Bot controllato', 'top.logout': 'Esci', 'top.userMenu': 'Menu utente',
@@ -2224,7 +2224,7 @@ window.I18N = {
     'plugins.enabled': 'Attivo', 'plugins.noRadio': '— Scegli una radio —', 'plugins.none': 'Nessun plugin',
     'plugins.on': '{name} attivato', 'plugins.off': '{name} disattivato',
     'opt.server': 'Server', 'opt.channel': 'Canale', 'opt.both': 'Entrambi', 'opt.private': 'Messaggio privato', 'opt.poke': 'Poke',
-    'opt.sequential': 'In ordine', 'opt.random': 'Casuale',
+    'opt.sequential': 'In ordine', 'opt.random': 'Casuale', 'opt.everyone': 'Tutti', 'opt.groups': 'Gruppi selezionati', 'opt.nobody': 'Nessuno',
 
     'commands.title': 'Comandi', 'commands.sub': 'Comandi della chat di TeamSpeak e testi di risposta del bot.',
     'commands.tabCommands': 'Comandi', 'commands.tabTexts': 'Testi del bot',

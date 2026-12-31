@@ -25,15 +25,15 @@ internal static class ImageUtil
 
 	// Frix: dışarıdan gelen resimlerde sadece yaygın web formatları çözülür. TIFF kapalıdır
 	// (ImageSharp 3.1.x TIFF açıkları: GHSA-v76p-62qx-wwq2 vb.; 3.2 lisans anahtarı ister).
-	private static readonly DecoderOptions SafeDecoder = new()
-	{
-		Configuration = new Configuration(
-			new SixLabors.ImageSharp.Formats.Png.PngConfigurationModule(),
-			new JpegConfigurationModule(),
-			new GifConfigurationModule(),
-			new SixLabors.ImageSharp.Formats.Webp.WebpConfigurationModule(),
-			new SixLabors.ImageSharp.Formats.Bmp.BmpConfigurationModule()),
-	};
+	private static readonly Configuration SafeFormats = new(
+		new SixLabors.ImageSharp.Formats.Png.PngConfigurationModule(),
+		new JpegConfigurationModule(),
+		new GifConfigurationModule(),
+		new SixLabors.ImageSharp.Formats.Webp.WebpConfigurationModule(),
+		new SixLabors.ImageSharp.Formats.Bmp.BmpConfigurationModule());
+
+	// ICC gibi ek bilgiler okunmaz (GHSA-gwg2-r3hj-4w44)
+	private static DecoderOptions SafeDecoder(uint maxFrames) => new() { Configuration = SafeFormats, SkipMetadata = true, MaxFrames = maxFrames };
 
 	public const int ResizeMaxWidthDefault = 320;
 
@@ -61,10 +61,15 @@ internal static class ImageUtil
 
 	private static ImageHolder ResizeImage(Stream imgStream, int resizeMaxWidth)
 	{
-		using var img = Image.Load(SafeDecoder, imgStream);
-		if (img.Width > Limits.MaxImageDimension || img.Height > Limits.MaxImageDimension
-			|| img.Width == 0 || img.Height == 0)
+		// Önce sadece başlık okunur: küçük bir dosya açılınca yüzlerce MB tutabilir
+		var info = Image.Identify(SafeDecoder(1), imgStream);
+		var pixels = (long)info.Width * info.Height;
+		if (info.Width > Limits.MaxImageDimension || info.Height > Limits.MaxImageDimension
+			|| pixels == 0 || pixels > Limits.MaxImagePixels)
 			throw Error.LocalStr("Dropping image because too large"); // TODO
+
+		imgStream.Seek(0, SeekOrigin.Begin);
+		using var img = Image.Load(SafeDecoder((uint)(Limits.MaxImagePixels / pixels)), imgStream);
 
 		if (img.Width <= resizeMaxWidth)
 			return SaveAdaptive(img);

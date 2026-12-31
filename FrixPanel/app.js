@@ -1277,7 +1277,12 @@
   }
 
   function renderSetup(st, step, draft, focusLang) {
-    draft = draft || { lang: S.lang, user: '', pass: '', pass2: '', code: '' };
+    if (!draft) {
+      // the Windows tray app opens the panel with #setup=CODE; take it out of the address bar right away
+      const m = /^#setup=([A-Z0-9]{8})$/.exec(location.hash);
+      if (m) history.replaceState(history.state, '', location.pathname + location.search);
+      draft = { lang: S.lang, user: '', pass: '', pass2: '', code: m ? m[1] : '' };
+    }
     step = step || 1;
     document.title = t('setup.title') + ' · frix';
     const steps = h('ol', { class: 'wizard-steps', 'aria-label': t('setup.progress') },
